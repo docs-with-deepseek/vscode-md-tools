@@ -2,10 +2,10 @@
   "name": "vscode-md-tools",
   "displayName": "MD Tools",
   "description": "Панель инструментов для работы с текстом и макросами",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "publisher": "sakura3",
   "engines": {
-    "vscode": "^1.85.0"
+    "vscode": "^1.88.0"
   },
   "categories": [
     "Other"
@@ -20,6 +20,13 @@
           "title": "MD Tools",
           "icon": "resources/icon.svg"
         }
+      ],
+      "secondarySidebar": [
+        {
+          "id": "md-tools-secondary",
+          "title": "MD Tools",
+          "icon": "resources/icon.svg"
+        }
       ]
     },
     "views": {
@@ -27,6 +34,13 @@
         {
           "type": "webview",
           "id": "md-tools-view",
+          "name": "Инструменты"
+        }
+      ],
+      "md-tools-secondary": [
+        {
+          "type": "webview",
+          "id": "md-tools-view-secondary",
           "name": "Инструменты"
         }
       ]
@@ -71,7 +85,7 @@
   },
   "devDependencies": {
     "@types/markdown-it": "^14.1.2",
-    "@types/vscode": "^1.85.0",
+    "@types/vscode": "^1.88.0",
     "@vscode/vsce": "^2.24.0",
     "esbuild": "^0.20.0",
     "typescript": "^5.3.0"

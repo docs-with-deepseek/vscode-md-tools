@@ -55,3 +55,14 @@ body {
   background: var(--vscode-button-background);
   color: var(--vscode-button-foreground);
 }
+
+.btn-toggle {
+  grid-column: 5 / span 2;
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+  font-weight: 600;
+}
+
+.btn-toggle:hover {
+  background: var(--vscode-button-hoverBackground);
+}

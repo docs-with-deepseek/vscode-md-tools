@@ -3,6 +3,7 @@ import MarkdownIt from 'markdown-it';
 
 class MdToolsViewProvider implements vscode.WebviewViewProvider {
   public static readonly viewType = 'md-tools-view';
+  public static readonly viewTypeSecondary = 'md-tools-view-secondary';
 
   private _view?: vscode.WebviewView;
 
@@ -44,6 +45,9 @@ class MdToolsViewProvider implements vscode.WebviewViewProvider {
           break;
         case 'wrapKbd':
           this._wrapKbd();
+          break;
+        case 'toggleSecondarySidebar':
+          vscode.commands.executeCommand('workbench.view.extension.md-tools-secondary');
           break;
       }
     });
@@ -457,6 +461,14 @@ class MdToolsViewProvider implements vscode.WebviewViewProvider {
 </head>
 <body>
   <div class="section">
+    <div class="grid">
+      <button class="btn btn-toggle" data-command="toggleSecondarySidebar" title="Открыть панель справа (Secondary Sidebar)">
+        &rarr;|
+      </button>
+    </div>
+  </div>
+
+  <div class="section">
     <div class="section-title">Спецсимволы</div>
     <div class="grid">
       <button class="btn" data-command="insertNonBreakingSpace" title="Вставить неразрывный пробел">
@@ -519,9 +531,16 @@ class MdToolsViewProvider implements vscode.WebviewViewProvider {
 
 export function activate(context: vscode.ExtensionContext) {
   const provider = new MdToolsViewProvider(context.extensionUri);
+  const providerSecondary = new MdToolsViewProvider(context.extensionUri);
 
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider(MdToolsViewProvider.viewType, provider, {
+      webviewOptions: { retainContextWhenHidden: true },
+    })
+  );
+
+  context.subscriptions.push(
+    vscode.window.registerWebviewViewProvider(MdToolsViewProvider.viewTypeSecondary, providerSecondary, {
       webviewOptions: { retainContextWhenHidden: true },
     })
   );
