@@ -1,0 +1,82 @@
+{
+  "name": "vscode-md-tools",
+  "displayName": "MD Tools",
+  "description": "Панель инструментов для работы с текстом и макросами",
+  "version": "0.0.1",
+  "publisher": "sakura3",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "md-tools-panel",
+          "title": "MD Tools",
+          "icon": "resources/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "md-tools-panel": [
+        {
+          "type": "webview",
+          "id": "md-tools-view",
+          "name": "Инструменты"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "md-tools.insertNonBreakingSpace",
+        "title": "Вставить неразрывный пробел"
+      },
+      {
+        "command": "md-tools.wrapFrenchQuotes",
+        "title": "Обернуть во французские кавычки"
+      },
+      {
+        "command": "md-tools.insertNonBreakingHyphen",
+        "title": "Вставить неразрывный дефис"
+      },
+      {
+        "command": "md-tools.replaceArrowToGreater",
+        "title": "Заменить → на >"
+      },
+      {
+        "command": "md-tools.insertMdImage",
+        "title": "Вставить шаблон img"
+      },
+      {
+        "command": "md-tools.uol1",
+        "title": "uol_1: обработка вложенных списков"
+      },
+      {
+        "command": "md-tools.wrapKbd",
+        "title": "Обернуть в тег kbd"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "node esbuild.config.js",
+    "watch": "node esbuild.config.js --watch",
+    "package": "npx @vscode/vsce package",
+    "lint": "eslint src"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.1.2",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^2.24.0",
+    "esbuild": "^0.20.0",
+    "typescript": "^5.3.0"
+  },
+  "dependencies": {
+    "markdown-it": "^14.2.0"
+  }
+}
