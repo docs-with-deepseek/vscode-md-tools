@@ -43,8 +43,23 @@ class MdToolsViewProvider implements vscode.WebviewViewProvider {
         case 'uol1':
           this._uol1();
           break;
+        case 'ul':
+          this._ul();
+          break;
+        case 'ol':
+          this._ol();
+          break;
+        case 'todoInsert':
+          this._todoInsert();
+          break;
+        case 'todoStr':
+          this._todoStr();
+          break;
         case 'wrapKbd':
           this._wrapKbd();
+          break;
+        case 'insertAnchor':
+          this._insertAnchor();
           break;
         case 'toggleSecondarySidebar':
           vscode.commands.executeCommand('workbench.view.extension.md-tools-secondary');
@@ -118,6 +133,34 @@ class MdToolsViewProvider implements vscode.WebviewViewProvider {
         } else {
           editBuilder.insert(selection.active, '<kbd></kbd>');
         }
+      });
+    });
+  }
+
+  private _insertAnchor() {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor) {
+      return;
+    }
+
+    editor.edit((editBuilder) => {
+      editor.selections.forEach((selection) => {
+        const startLine = selection.start.line;
+        const endLine = selection.end.line;
+
+        if (endLine - startLine > 0) {
+          vscode.window.showErrorMessage('Ошибка: выделено больше одной строки');
+          return;
+        }
+
+        const lineIdx = selection.active.line;
+        const lineText = editor.document.lineAt(lineIdx).text;
+
+        const headingText = lineText.replace(/^#+\s*/, '').trim();
+        const id = headingText.toLowerCase().replace(/\s+/g, '-');
+
+        const endOfLine = new vscode.Position(lineIdx, lineText.length);
+        editBuilder.insert(endOfLine, `\n<div id="${id}"></div>`);
       });
     });
   }
@@ -412,6 +455,299 @@ class MdToolsViewProvider implements vscode.WebviewViewProvider {
     return lines.join('\n');
   }
 
+  private _ul() {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor) {
+      return;
+    }
+
+    try {
+      editor.edit((editBuilder) => {
+        editor.selections.forEach((selection) => {
+          if (selection.isEmpty) {
+            return;
+          }
+          const text = editor.document.getText(selection);
+          const processed = this._processUl(text);
+
+          if (processed !== text) {
+            editBuilder.replace(selection, processed);
+          }
+        });
+      });
+    } catch (e) {
+      vscode.window.showErrorMessage('ul error: ' + String(e));
+    }
+  }
+
+  private _ol() {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor) {
+      return;
+    }
+
+    try {
+      editor.edit((editBuilder) => {
+        editor.selections.forEach((selection) => {
+          if (selection.isEmpty) {
+            return;
+          }
+          const text = editor.document.getText(selection);
+          const processed = this._processOl(text);
+
+          if (processed !== text) {
+            editBuilder.replace(selection, processed);
+          }
+        });
+      });
+    } catch (e) {
+      vscode.window.showErrorMessage('ol error: ' + String(e));
+    }
+  }
+
+  private _splitItems(text: string): string[] {
+    const items: string[] = [];
+    let depth = 0;
+    let inBacktick = false;
+    let current = '';
+
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === '`') {
+        inBacktick = !inBacktick;
+      }
+      if (!inBacktick) {
+        if (ch === '(') {
+          depth++;
+        }
+        if (ch === ')') {
+          depth--;
+        }
+      }
+      if (ch === ',' && depth === 0 && !inBacktick) {
+        const trimmed = current.trim();
+        if (trimmed) {
+          items.push(trimmed);
+        }
+        current = '';
+        if (i + 1 < text.length && text[i + 1] === ' ') {
+          i++;
+        }
+        continue;
+      }
+      current += ch;
+    }
+
+    const trimmed = current.trim();
+    if (trimmed) {
+      items.push(trimmed);
+    }
+
+    return items;
+  }
+
+  private _processUl(text: string): string {
+    const colonIdx = text.indexOf(':');
+    let prefix = '';
+    let itemsText = text;
+
+    if (colonIdx >= 0) {
+      prefix = text.substring(0, colonIdx + 1);
+      itemsText = text.substring(colonIdx + 1).trim();
+    }
+
+    if (!itemsText) {
+      return text;
+    }
+
+    const items = this._splitItems(itemsText);
+    if (items.length === 0) {
+      return text;
+    }
+
+    const resultItems = items.map((item, idx) => {
+      const trimmed = item.trim();
+      if (idx === items.length - 1) {
+        if (/[.!?]$/.test(trimmed)) {
+          return `* ${trimmed}`;
+        }
+        return `* ${trimmed}.`;
+      }
+      const cleaned = trimmed.replace(/[,.;:]+$/, '').trim();
+      return `* ${cleaned};`;
+    });
+
+    if (prefix) {
+      return prefix + '\n\n' + resultItems.join('\n');
+    }
+    return resultItems.join('\n');
+  }
+
+  private _processOl(text: string): string {
+    const colonIdx = text.indexOf(':');
+    let prefix = '';
+    let itemsText = text;
+
+    if (colonIdx >= 0) {
+      prefix = text.substring(0, colonIdx + 1);
+      itemsText = text.substring(colonIdx + 1).trim();
+    }
+
+    if (!itemsText) {
+      return text;
+    }
+
+    const items = this._splitItems(itemsText);
+    if (items.length === 0) {
+      return text;
+    }
+
+    const resultItems = items.map((item, idx) => {
+      const trimmed = item.trim();
+      const num = idx + 1;
+      if (/[.!?]$/.test(trimmed)) {
+        return `${num}. ${trimmed}`;
+      }
+      return `${num}. ${trimmed}.`;
+    });
+
+    if (prefix) {
+      return prefix + '\n\n' + resultItems.join('\n');
+    }
+    return resultItems.join('\n');
+  }
+
+  private _todoInsert() {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor) {
+      return;
+    }
+
+    const doc = editor.document;
+    const fullText = doc.getText();
+
+    let maxNum = 0;
+    const todoRegex = /TODO#(\d+)/g;
+    let match: RegExpExecArray | null;
+    while ((match = todoRegex.exec(fullText)) !== null) {
+      const num = parseInt(match[1], 10);
+      if (num > maxNum) {
+        maxNum = num;
+      }
+    }
+    const nextNum = maxNum + 1;
+    const todoTag = `(TODO#${nextNum} str#)`;
+
+    const cursorLine = editor.selection.active.line;
+    const lineText = doc.lineAt(cursorLine).text.trim();
+
+    const lines = fullText.split('\n');
+    let todoHeadingLine = -1;
+    for (let i = 0; i < lines.length; i++) {
+      if (/^#\s+TODO\s*$/i.test(lines[i])) {
+        todoHeadingLine = i;
+      }
+    }
+
+    editor.edit((editBuilder) => {
+      editor.selections.forEach((selection) => {
+        if (!selection.isEmpty) {
+          editBuilder.insert(selection.start, todoTag);
+        } else {
+          editBuilder.insert(selection.active, todoTag);
+        }
+      });
+
+      if (todoHeadingLine >= 0) {
+        let lastEntryLine = todoHeadingLine;
+        for (let i = todoHeadingLine + 1; i < lines.length; i++) {
+          if (/^\d+\.\s+TODO#\d+/.test(lines[i])) {
+            lastEntryLine = i;
+          }
+        }
+        const pos = doc.lineAt(lastEntryLine).range.end;
+        editBuilder.insert(pos, `\n${nextNum}. TODO#${nextNum} str# - ${lineText}`);
+      } else {
+        const lastLine = doc.lineAt(doc.lineCount - 1).text;
+        const prefix = lastLine.trim() === '' ? '' : '\n';
+        editBuilder.insert(doc.lineAt(doc.lineCount - 1).range.end, `${prefix}\n# TODO\n\n${nextNum}. TODO#${nextNum} str# - ${lineText}\n`);
+      }
+    });
+  }
+
+  private _todoStr() {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor) {
+      return;
+    }
+
+    const doc = editor.document;
+    const fullText = doc.getText();
+    const lines = fullText.split('\n');
+
+    let todoSectionStart = -1;
+    for (let i = 0; i < lines.length; i++) {
+      if (/^#\s+TODO\s*$/i.test(lines[i])) {
+        todoSectionStart = i;
+        break;
+      }
+    }
+
+    const todoLineMap = new Map<number, number>();
+    const bodyEnd = todoSectionStart >= 0 ? todoSectionStart : lines.length;
+
+    const inlineRegex = /\(TODO#(\d+)\s+str#(\d*)\)/g;
+    let match: RegExpExecArray | null;
+    while ((match = inlineRegex.exec(fullText)) !== null) {
+      const matchLine = doc.positionAt(match.index).line;
+      if (matchLine < bodyEnd) {
+        const todoNum = parseInt(match[1], 10);
+        todoLineMap.set(todoNum, matchLine + 1);
+      }
+    }
+
+    editor.edit((editBuilder) => {
+      const inlineRegex2 = /\(TODO#(\d+)\s+str#(\d*)\)/g;
+      while ((match = inlineRegex2.exec(fullText)) !== null) {
+        const matchLine = doc.positionAt(match.index).line;
+        if (todoSectionStart >= 0 && matchLine >= todoSectionStart) {
+          continue;
+        }
+        const todoNum = parseInt(match[1], 10);
+        const newLineNum = todoLineMap.get(todoNum);
+        if (newLineNum === undefined) {
+          continue;
+        }
+        const oldNum = match[2];
+        const valueStart = match.index + `(TODO#${todoNum} str#`.length;
+        const startPos = doc.positionAt(valueStart);
+        const endPos = doc.positionAt(valueStart + oldNum.length);
+        editBuilder.replace(new vscode.Range(startPos, endPos), String(newLineNum));
+      }
+
+      if (todoSectionStart >= 0) {
+        const sectionRegex = /^(\d+)\.\s+TODO#(\d+)\s+str#(\d*)\s+-\s+/;
+        for (let i = todoSectionStart + 1; i < lines.length; i++) {
+          const lineMatch = lines[i].match(sectionRegex);
+          if (!lineMatch) {
+            continue;
+          }
+          const todoNum = parseInt(lineMatch[2], 10);
+          const newLineNum = todoLineMap.get(todoNum);
+          if (newLineNum === undefined) {
+            continue;
+          }
+          const oldNum = lineMatch[3];
+          const prefix = `${lineMatch[1]}. TODO#${todoNum} str#`;
+          const valueCol = prefix.length;
+          const startPos = new vscode.Position(i, valueCol);
+          const endPos = new vscode.Position(i, valueCol + oldNum.length);
+          editBuilder.replace(new vscode.Range(startPos, endPos), String(newLineNum));
+        }
+      }
+    });
+  }
+
   private _insertNonBreakingHyphen() {
     const editor = vscode.window.activeTextEditor;
     if (!editor) {
@@ -492,6 +828,9 @@ class MdToolsViewProvider implements vscode.WebviewViewProvider {
       <button class="btn" data-command="wrapKbd" title="Обернуть в тег kbd">
         &lt;kbd&gt;
       </button>
+      <button class="btn" data-command="insertAnchor" title="Создать якорь для заголовка">
+        anchor
+      </button>
     </div>
   </div>
 
@@ -509,6 +848,18 @@ class MdToolsViewProvider implements vscode.WebviewViewProvider {
     <div class="grid">
       <button class="btn" data-command="uol1" title="Обработка вложенных списков">
         uol_1
+      </button>
+      <button class="btn" data-command="ul" title="Преобразовать в ненумерованный список">
+        ul
+      </button>
+      <button class="btn" data-command="ol" title="Преобразовать в нумерованный список">
+        ol
+      </button>
+      <button class="btn" data-command="todoInsert" title="Вставить TODO#N и добавить в список задач внизу">
+        TODO#_
+      </button>
+      <button class="btn" data-command="todoStr" title="Проставить номера строк для всех TODO">
+        TODO str
       </button>
     </div>
   </div>
@@ -582,8 +933,38 @@ export function activate(context: vscode.ExtensionContext) {
   );
 
   context.subscriptions.push(
+    vscode.commands.registerCommand('md-tools.ul', () => {
+      provider['_ul']();
+    })
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand('md-tools.ol', () => {
+      provider['_ol']();
+    })
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand('md-tools.todoInsert', () => {
+      provider['_todoInsert']();
+    })
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand('md-tools.todoStr', () => {
+      provider['_todoStr']();
+    })
+  );
+
+  context.subscriptions.push(
     vscode.commands.registerCommand('md-tools.wrapKbd', () => {
       provider['_wrapKbd']();
+    })
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand('md-tools.insertAnchor', () => {
+      provider['_insertAnchor']();
     })
   );
 }

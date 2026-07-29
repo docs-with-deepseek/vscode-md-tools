@@ -2,7 +2,7 @@
   "name": "vscode-md-tools",
   "displayName": "MD Tools",
   "description": "Панель инструментов для работы с текстом и макросами",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "publisher": "sakura3",
   "engines": {
     "vscode": "^1.88.0"
@@ -71,8 +71,28 @@
         "title": "uol_1: обработка вложенных списков"
       },
       {
+        "command": "md-tools.ul",
+        "title": "ul: преобразовать в ненумерованный список"
+      },
+      {
+        "command": "md-tools.ol",
+        "title": "ol: преобразовать в нумерованный список"
+      },
+      {
         "command": "md-tools.wrapKbd",
         "title": "Обернуть в тег kbd"
+      },
+      {
+        "command": "md-tools.todoInsert",
+        "title": "TODO#_: вставить TODO#N и добавить в список задач"
+      },
+      {
+        "command": "md-tools.todoStr",
+        "title": "TODO str: проставить номера строк для всех TODO"
+      },
+      {
+        "command": "md-tools.insertAnchor",
+        "title": "Создать якорь для заголовка"
       }
     ]
   },
