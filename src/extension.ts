@@ -179,18 +179,28 @@ class MdToolsViewProvider implements vscode.WebviewViewProvider {
         if (selection.isEmpty) {
           return;
         }
-        const text = editor.document.getText(selection);
+        const doc = editor.document;
+
+        const start = new vscode.Position(selection.start.line, 0);
+        const lastLine =
+          selection.end.character === 0 && selection.end.line > selection.start.line
+            ? selection.end.line - 1
+            : selection.end.line;
+        const end = new vscode.Position(lastLine, doc.lineAt(lastLine).text.length);
+        const lineRange = new vscode.Range(start, end);
+
+        const text = doc.getText(lineRange);
         const processed = this._processOlC(text);
 
         if (processed !== text) {
-          editBuilder.replace(selection, processed);
+          editBuilder.replace(lineRange, processed);
         }
       });
     });
   }
 
   private _processOlC(text: string): string {
-    const lines = text.split('\n');
+    const lines = text.replace(/\r\n/g, '\n').split('\n');
     let counter = 0;
     const out: string[] = [];
 

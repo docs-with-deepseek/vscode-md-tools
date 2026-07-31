@@ -2,7 +2,7 @@
   "name": "vscode-md-tools",
   "displayName": "MD Tools",
   "description": "Панель инструментов для работы с текстом и макросами",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "publisher": "sakura3",
   "engines": {
     "vscode": "^1.88.0"
