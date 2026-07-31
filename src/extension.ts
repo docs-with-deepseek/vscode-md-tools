@@ -61,6 +61,9 @@ class MdToolsViewProvider implements vscode.WebviewViewProvider {
         case 'insertAnchor':
           this._insertAnchor();
           break;
+        case 'olC':
+          this._olC();
+          break;
         case 'toggleSecondarySidebar':
           vscode.commands.executeCommand('workbench.view.extension.md-tools-secondary');
           break;
@@ -163,6 +166,67 @@ class MdToolsViewProvider implements vscode.WebviewViewProvider {
         editBuilder.insert(endOfLine, `\n<div id="${id}"></div>`);
       });
     });
+  }
+
+  private _olC() {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor) {
+      return;
+    }
+
+    editor.edit((editBuilder) => {
+      editor.selections.forEach((selection) => {
+        if (selection.isEmpty) {
+          return;
+        }
+        const text = editor.document.getText(selection);
+        const processed = this._processOlC(text);
+
+        if (processed !== text) {
+          editBuilder.replace(selection, processed);
+        }
+      });
+    });
+  }
+
+  private _processOlC(text: string): string {
+    const lines = text.split('\n');
+    let counter = 0;
+    const out: string[] = [];
+
+    for (const line of lines) {
+      const olMatch = line.match(/^(\s*)(\d+)[.)]\s+(.*)$/);
+      const ulMatch = line.match(/^(\s*)[-*+]\s+(.*)$/);
+
+      if (olMatch) {
+        counter++;
+        out.push(`${olMatch[1]}${counter}. ${this._capitalizeFirstCyrillic(this._ensureEndPeriod(olMatch[3]))}`);
+      } else if (ulMatch) {
+        counter++;
+        out.push(`${ulMatch[1]}${counter}. ${this._capitalizeFirstCyrillic(this._ensureEndPeriod(ulMatch[2]))}`);
+      } else {
+        out.push(line);
+      }
+    }
+
+    return out.join('\n');
+  }
+
+  private _capitalizeFirstCyrillic(text: string): string {
+    const match = text.match(/[а-яё]/i);
+    if (!match) {
+      return text;
+    }
+    const idx = match.index!;
+    return text.substring(0, idx) + text[idx].toUpperCase() + text.substring(idx + 1);
+  }
+
+  private _ensureEndPeriod(text: string): string {
+    const trimmed = text.trimEnd();
+    if (!trimmed || /[.!?]$/.test(trimmed)) {
+      return trimmed;
+    }
+    return trimmed + '.';
   }
 
   private _uol1() {
@@ -831,6 +895,9 @@ class MdToolsViewProvider implements vscode.WebviewViewProvider {
       <button class="btn" data-command="insertAnchor" title="Создать якорь для заголовка">
         anchor
       </button>
+      <button class="btn" data-command="olC" title="Преобразовать uol в ol, добавить точки">
+        ol_c
+      </button>
     </div>
   </div>
 
@@ -965,6 +1032,12 @@ export function activate(context: vscode.ExtensionContext) {
   context.subscriptions.push(
     vscode.commands.registerCommand('md-tools.insertAnchor', () => {
       provider['_insertAnchor']();
+    })
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand('md-tools.olC', () => {
+      provider['_olC']();
     })
   );
 }

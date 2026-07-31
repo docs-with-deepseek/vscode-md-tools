@@ -2,7 +2,7 @@
   "name": "vscode-md-tools",
   "displayName": "MD Tools",
   "description": "Панель инструментов для работы с текстом и макросами",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "publisher": "sakura3",
   "engines": {
     "vscode": "^1.88.0"
@@ -93,6 +93,10 @@
       {
         "command": "md-tools.insertAnchor",
         "title": "Создать якорь для заголовка"
+      },
+      {
+        "command": "md-tools.olC",
+        "title": "ol_c: преобразовать uol в ol и добавить точки"
       }
     ]
   },
